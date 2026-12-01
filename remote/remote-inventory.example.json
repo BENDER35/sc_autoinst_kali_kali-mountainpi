@@ -1,0 +1,19 @@
+{
+  "defaults": {
+    "method": "ssh",
+    "remoteWorkDir": "/opt/autoinstall"
+  },
+  "targets": [
+    {
+      "name": "kali-mountainpi",
+      "host": "192.168.1.26",
+      "method": "ssh",
+      "sshUser": "kali",
+      "sshPort": 2250,
+      "sshKey": "~/.ssh/id_ed25519",
+      "installArgs": [
+        "--dry-run"
+      ]
+    }
+  ]
+}

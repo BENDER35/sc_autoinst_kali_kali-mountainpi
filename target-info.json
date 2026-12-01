@@ -1,0 +1,14 @@
+{
+  "generated_from": "sc_autoinst_win_C20",
+  "target_os": "kali",
+  "target_os_display": "Kali Linux",
+  "target_host": "kali-mountainpi",
+  "target_ip": "192.168.1.26",
+  "kind": "host",
+  "os_detail": "Kali GNU/Linux Rolling 2026.3 (aarch64, ssh puerto 2250)",
+  "notes": "Estructura clonada de sc_autoinst_win_C20 con reemplazos de nombre win->OS y C20->equipo. Ajustar scripts/contenido al SO destino según sea necesario.",
+  "target_port_ssh": 2250,
+  "target_user": "kali",
+  "repo_github": "BENDER35/sc_autoinst_kali_kali-mountainpi",
+  "repo_gitlab": "BENDER_5000/sc_autoinst_kali_kali-mountainpi"
+}

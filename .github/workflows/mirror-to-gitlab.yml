@@ -1,0 +1,48 @@
+name: Mirror to GitLab
+
+on:
+  push:
+    branches: ['**']
+    tags: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror-to-gitlab
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    if: github.repository == 'BENDER35/sc_autoinst_kali_kali-mountainpi'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Skip mirror commits
+        id: guard
+        run: |
+          MSG="$(git log -1 --pretty=%B || true)"
+          if printf '%s' "$MSG" | grep -Eq '\[skip mirror\]|\[mirror-skip\]'; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Push mirror to GitLab
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        run: |
+          if [ -z "$GITLAB_TOKEN" ]; then
+            echo "Missing secret GITLAB_TOKEN" >&2
+            exit 1
+          fi
+          git config --global user.name "mirror-bot"
+          git config --global user.email "mirror-bot@users.noreply.github.com"
+          git remote add gitlab "https://oauth2:${GITLAB_TOKEN}@gitlab.com/BENDER_5000/sc_autoinst_kali_kali-mountainpi.git"
+          git push --force --prune gitlab "refs/remotes/origin/*:refs/heads/*" "refs/tags/*:refs/tags/*"

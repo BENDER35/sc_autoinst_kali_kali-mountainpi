@@ -1,0 +1,44 @@
+name: Validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  catalog-and-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validar catalogo JSON
+        run: |
+          jq -e '.schemaVersion == 1 and (.apps | length > 0)' app-catalog.json
+          jq -e '([.apps[].id] | length) == ([.apps[].id] | unique | length)' app-catalog.json
+          jq -e 'all(.apps[]; has("id") and has("action") and has("sizeMB") and has("winget") and has("choco") and has("scoop"))' app-catalog.json
+          echo "Aplicaciones: $(jq '.apps | length' app-catalog.json)"
+
+      - name: Comprobar documentacion
+        run: |
+          for f in README.md LICENSE docs/GUIA-DIDACTICA-ES.md docs/GUIDE-EN.md docs/GUIDA-DIDACTICA-AST.md docs/MIRROR.md docs/REMOTE-DEPLOYMENT.md remote/Deploy-Remote.ps1 remote/Bootstrap-Remote.ps1 remote/Start-PackageServer.py; do
+            test -s "$f" || { echo "Falta $f" >&2; exit 1; }
+          done
+          jq -e '.targets | length > 0' remote/remote-inventory.example.json
+
+      - name: Validar sintaxis de PowerShell
+        shell: pwsh
+        run: |
+          $files = @('Install-Apps.ps1', 'remote/Deploy-Remote.ps1', 'remote/Bootstrap-Remote.ps1')
+          foreach ($f in $files) {
+            $tokens = $null; $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Host ("{0}: {1}" -f $f, $_.Message) }
+              exit 1
+            }
+          }
+          Write-Host "PowerShell OK"
